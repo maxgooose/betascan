@@ -1,0 +1,5 @@
+mediapipe>=0.10
+opencv-python>=4.9
+numpy
+trimesh
+open3d
