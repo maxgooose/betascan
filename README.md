@@ -46,6 +46,20 @@ python scripts/build_viewer.py     data/sends/clip.mp4                     # -> 
 Open the html over http (`python -m http.server --directory data/sends`) — module imports need a real origin.
 First result: `data/sends/test-clip.betascan.html` (a YouTube dyno, 33 holds, 23 moves, ~8° overhang estimate).
 
+## Outdoor send → move map
+
+Reads where each hand and foot goes on real rock, with no coloured holds to detect, from a fixed-camera send video:
+
+```
+python -I scripts/send_movemap.py data/sends/<clip>/<clip>.mp4 --start 8 --end 97 --height-cm 186 --out data/sends/<clip>/out
+```
+
+It follows the climber with a moving crop (YOLO + MediaPipe), treats a limb that holds still as a touch, merges touches at
+the same spot into one hold, and scales to centimetres from body proportions. Writes `movemap.jpg` (rock with numbered
+holds), `overlay.mp4` (the tracked send) and `movemap.json` (holds in cm plus every touch in order).
+First result: Midnight Lightning from Adam Ondra's flash. It found 14 hand holds and 17 foot holds, and the crux rail
+lands at ~4.4 m (published: 4.6 m). Positions are approximate: one camera, a wide lens, curved rock.
+
 ## Layout
 
 ```
