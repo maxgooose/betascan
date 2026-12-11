@@ -4,7 +4,10 @@ __pycache__/
 .DS_Store
 data/scans/*
 data/sends/*
+data/wayup/
 !data/scans/.gitkeep
 !data/sends/.gitkeep
 *.pose.mp4
 *.pose.json
+models/
+scratch_*

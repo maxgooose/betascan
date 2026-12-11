@@ -1,5 +1,6 @@
-mediapipe>=0.10
+mediapipe>=1.0
 opencv-python>=4.9
 numpy
 trimesh
 open3d
+yt-dlp

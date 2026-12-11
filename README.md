@@ -11,10 +11,40 @@ Focus gym: Vital Climbing, Lower East Side.
 3. **Beta prediction** — treat the climber as a kinematic chain, enumerate reachable next holds, score candidates with a model trained on real sends. Search first, learn the scoring function second.
 4. **Animated send** — retarget the per-move poses onto a rigged character (Blender / Unity), interpolate between keyframes. Hip position and body tension come from the recorded poses.
 
+## Research direction
+
+**Question:** given a wall's holds and a climber's height and reach, can we predict the move sequence — and does the prediction change correctly between a short and a tall climber?
+
+1. **Extraction** — video → holds → limb-on-hold sequence. Swap MediaPipe for Sapiens and score hold-usage F1 on The Way Up (published reference ≈ 90%).
+2. **Multi-climber dataset** — several climbers sending the same problems at Vital, each with height and wingspan recorded. Target: 20 problems × 3–5 climbers.
+3. **Model** — kinematic reachability search as the baseline, then a small learned scorer over the search candidates, trained on the recorded sends. Metric: how often the predicted sequence matches the real one, baseline vs learned.
+4. **Demo** — the Three.js viewer with ghost climbers overlaid on one problem, tall vs short beta side by side.
+
+Deliverables: short write-up, released dataset, live demo. Out of scope: real-time multiplayer (accounts, sync).
+
+First pilot on The Way Up labels (no video): [docs/pilot-wayup.md](docs/pilot-wayup.md). Hold choice is ~95 % the
+same across climbers. The differences are hand assignment, feet, and a few reach moves.
+
 ## This week
 
 - Scan 3 problems with Polycam, film one send of each. Does the mesh show hold geometry cleanly?
 - `python scripts/pose_overlay.py data/sends/<video>.mp4` — overlay a MediaPipe skeleton. Do the joints survive a dyno?
+
+## Video-only demo (no scan) — works today
+
+From a single handheld send video, no LiDAR:
+
+```
+python scripts/pose_overlay.py     data/sends/clip.mp4                     # MediaPipe 3D pose per frame
+python scripts/register_wall.py    data/sends/clip.mp4                     # SIFT-register frames -> one wall panorama (climber removed)
+python scripts/holds_color.py      data/sends/clip.wall.jpg                # colour-blob holds  -> rename to clip.colour.json
+python scripts/merge_holds.py      data/sends/clip.wall.jpg yolo.json data/sends/clip.colour.json   # + YOLO holds (see docs/models.md)
+python scripts/climber_to_wall.py  data/sends/clip.mp4 data/sends/clip.holds.json   # climber in wall metres, tilt, limb-hold contacts = beta
+python scripts/build_viewer.py     data/sends/clip.mp4                     # -> clip.betascan.html (Three.js replay + move list)
+```
+
+Open the html over http (`python -m http.server --directory data/sends`) — module imports need a real origin.
+First result: `data/sends/test-clip.betascan.html` (a YouTube dyno, 33 holds, 23 moves, ~8° overhang estimate).
 
 ## Layout
 
@@ -24,7 +54,7 @@ data/sends/    send videos (.mp4)                      — same name as the scan
 data/labels/   move lists (.json)                      — see docs/label-format.md
 scripts/       pose_overlay.py and friends
 notebooks/     exploration
-docs/          formats and notes
+docs/          formats, notes, model choices (docs/models.md)
 ```
 
 Large files are git-ignored. Keep raw scans/videos in `data/` locally; share through Drive for now.
@@ -32,6 +62,12 @@ Large files are git-ignored. Keep raw scans/videos in `data/` locally; share thr
 ## Setup
 
 ```
-python3 -m venv .venv && source .venv/bin/activate
+# macOS / Linux
+python3.12 -m venv .venv && source .venv/bin/activate
+# Windows
+py -3.12 -m venv .venv && .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+Python 3.12 (MediaPipe ships no wheels for 3.13+). The pose model (`models/pose_landmarker_heavy.task`,
+30 MB) downloads itself on first run. Model choices and why: `docs/models.md`.
